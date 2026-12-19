@@ -1,0 +1,33 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+kubeconfig
+*.kubeconfig
+secrets/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Local caches / tooling ---
+.cache/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# --- Helm ---
+charts/*.tgz

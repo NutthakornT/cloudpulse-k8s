@@ -1,0 +1,8 @@
+# Apply with: kubectl apply -k k8s/base
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - frontend.yaml
+  - auth-api.yaml
+  - billing-api.yaml

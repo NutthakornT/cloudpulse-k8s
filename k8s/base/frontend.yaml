@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: cloudpulse
+  labels:
+    app: frontend
+    tier: edge
+spec:
+  replicas: 2                     # 2 replicas -> pods spread over both workers (cross-node flows)
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+        tier: edge
+        app.kubernetes.io/part-of: cloudpulse
+    spec:
+      containers:
+        - name: frontend
+          image: cloudpulse/frontend:0.1.0   # built locally, loaded with 'kind load'
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: AUTH_URL
+              value: http://auth-api:8080
+            - name: BILLING_URL
+              value: http://billing-api:8080
+          readinessProbe:         # gate traffic until the app answers
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:          # restart the container if it hangs
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 192Mi }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: cloudpulse
+  labels:
+    app: frontend
+spec:
+  type: ClusterIP                 # internal-only virtual IP; DNS name: frontend.cloudpulse.svc.cluster.local
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
