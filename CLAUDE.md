@@ -39,7 +39,7 @@ CV portfolio project for Network / Cloud Engineer roles.
 ## Resume here (next session)
 1. **After a Windows reboot:** start Docker Desktop first. The kind cluster normally comes back by itself. Check: `kubectl get nodes` (3 Ready) → `make verify` → `make pentest`. If the cluster is broken: `make down && make up`, then `make policies` (policies are NOT part of `make up`).
 2. **Week 2 policies are written, applied and passing** (`make verify` + `make pentest` PASS). Committed and pushed.
-3. **Week 2 evidence saved:** `docs/week2-pentest.txt` (8/8 PASS), `docs/week2-dropped.txt` (Hubble DROPPED flows). Optional still: Hubble UI screenshot of DROPPED rows → `docs/week2-hubble-dropped.png`.
+3. **Week 2 evidence saved:** `docs/week2-pentest.txt` (8/8 PASS), `docs/week2-dropped.txt` (Hubble DROPPED flows). Hubble UI screenshots of the L7 drops: `docs/week2-hubble-l7-delete-billing.png` (frontend DELETE /invoices/1 dropped), `docs/week2-hubble-l7-get-login.png` (frontend GET /login dropped).
 4. **Then Week 2 wrap-up / Week 3 ideas:** add `make policies` to `make up`; policy on `pentest` namespace (deny attacker egress too); Prometheus scrape of `/metrics` will need an allow rule (Week 4); README with before/after story + architecture diagram.
 5. **Rule for me:** update this file (Resume + Status log) in every commit.
 
@@ -49,4 +49,4 @@ CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.
 ## Status log
 - **2026-12-15 — Week 1 cluster verified.** kind v1.37 (3 nodes Ready), Cilium 1.20.3 + Hubble healthy, kube-proxy absent, 6 app pods spread across both workers, `make verify` all PASS. Baseline evidence: `pentest/attacker → billing-api` is OPEN (flat network).
 - **2026-12-19 — Week 1 committed and pushed** (`bb4a11e`, public repo). Next: optional evidence in `docs/`, then Week 2: default-deny + allowlist CiliumNetworkPolicies in `k8s/policies/`.
-- **2026-12-19 — Week 2 policies done.** 5 CiliumNetworkPolicies in `k8s/policies/`; attacker → billing-api now DROPPED (Hubble: `policy-verdict:none INGRESS DENIED`); `make verify` and `make pentest` (8 negative cases incl. L7 403s) PASS per user. Evidence committed: `docs/week2-pentest.txt`, `docs/week2-dropped.txt`.
+- **2026-12-19 — Week 2 policies done.** 5 CiliumNetworkPolicies in `k8s/policies/`; attacker → billing-api now DROPPED (Hubble: `policy-verdict:none INGRESS DENIED`); `make verify` and `make pentest` (8 negative cases incl. L7 403s) PASS per user. Evidence committed: `docs/week2-pentest.txt`, `docs/week2-dropped.txt`, 2 Hubble UI L7-drop screenshots.
