@@ -23,26 +23,30 @@ CV portfolio project for Network / Cloud Engineer roles.
 | `services/<name>/` | Python FastAPI services: `frontend`, `auth-api`, `billing-api` (port 8080, `/healthz`, `/metrics`) |
 | `k8s/base/` | `cloudpulse` namespace: Deployments + Services (kustomize) |
 | `k8s/pentest/` | `pentest` namespace: `attacker` (netshoot) for lateral-movement tests |
-| `k8s/policies/` | CiliumNetworkPolicies (Week 2) |
-| `scripts/verify.sh` | Verification gates (`make verify`) |
+| `k8s/policies/` | CiliumNetworkPolicies, applied with `kubectl apply -k k8s/policies`: `00-default-deny`, `10-allow-dns`, `20-frontend-egress`, `30-auth-api-ingress` (POST /login), `40-billing-api-ingress` (GET /invoices) |
+| `scripts/verify.sh` | Verification gates: allowed paths work (`make verify`) |
+| `scripts/pentest.sh` | Policy tests: 8 cases that must be blocked/403 (`make pentest`) |
 | `docs/` | Architecture notes, evidence, screenshots |
 
 ## Key commands
-`make up` (everything) · `make cluster` · `make cilium` · `make build load deploy` · `make verify` · `make hubble-ui` · `make down`
+`make up` (everything) · `make cluster` · `make cilium` · `make build load deploy` · `make verify` · `make policies` · `make pentest` · `make hubble-ui` · `make down`
+`hubble observe` CLI needs the relay forwarded first: second terminal, `cilium hubble port-forward` (else error `127.0.0.1:4245 connection refused`).
 
 ## Traffic model
 `frontend → auth-api` and `frontend → billing-api` (+ `frontend → kube-dns`). Nothing else should be needed.
 `pentest/attacker → billing-api` is the lateral-movement path Week 2 must turn into `DROPPED`.
 
 ## Resume here (next session)
-1. **After a Windows reboot:** start Docker Desktop first. The kind cluster normally comes back by itself. Check: `kubectl get nodes` (3 Ready) → `make verify`. If the cluster is broken: `make down && make up`.
-2. **Done:** first commit `bb4a11e` pushed to https://github.com/NutthakornT/cloudpulse-k8s (public, noreply email set in repo git config).
-3. Optional evidence: `./scripts/verify.sh > docs/week1-verify.txt` + Hubble UI screenshot (`make hubble-ui`, http://localhost:12000) → `docs/`.
-4. **Then Week 2:** default-deny + allowlist CiliumNetworkPolicies in `k8s/policies/` (frontend→auth-api, frontend→billing-api GET only via L7, all→kube-dns:53; block pentest/attacker). Prove with `hubble observe --verdict DROPPED`.
+1. **After a Windows reboot:** start Docker Desktop first. The kind cluster normally comes back by itself. Check: `kubectl get nodes` (3 Ready) → `make verify` → `make pentest`. If the cluster is broken: `make down && make up`, then `make policies` (policies are NOT part of `make up`).
+2. **Week 2 policies are written, applied and passing** (`make verify` + `make pentest` PASS). Committed and pushed.
+3. **Missing evidence (do next):** `make pentest > docs/week2-pentest.txt` and, with `cilium hubble port-forward` running, `hubble observe -n cloudpulse --verdict DROPPED --last 20 > docs/week2-dropped.txt`; optional Hubble UI screenshot of DROPPED rows → `docs/week2-hubble-dropped.png`. Then commit.
+4. **Then Week 2 wrap-up / Week 3 ideas:** add `make policies` to `make up`; policy on `pentest` namespace (deny attacker egress too); Prometheus scrape of `/metrics` will need an allow rule (Week 4); README with before/after story + architecture diagram.
+5. **Rule for me:** update this file (Resume + Status log) in every commit.
 
 ## Concepts already explained to the user
-CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.x) vs pod network (10.244.x.x, per-node /24), kube-proxy replacement, images/layers/`kind load`, `gh` vs `git`, FORWARDED vs DROPPED (judged against intended flows). Build on these; don't re-explain from scratch.
+CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.x) vs pod network (10.244.x.x, per-node /24), kube-proxy replacement, images/layers/`kind load`, `gh` vs `git`, FORWARDED vs DROPPED (judged against intended flows), network policy = label-based firewall for pods, default-deny + allow-list (empty `- {}` rule), L7 HTTP method/path rules, reading Hubble `policy-verdict:none INGRESS DENIED`, HTTP methods (GET/POST/DELETE) vs the attack being the unauthorised connection, `kubectl exec deploy/attacker` plays a compromised pod, noreply git email for public repos. Build on these; don't re-explain from scratch.
 
 ## Status log
 - **2026-12-15 — Week 1 cluster verified.** kind v1.37 (3 nodes Ready), Cilium 1.20.3 + Hubble healthy, kube-proxy absent, 6 app pods spread across both workers, `make verify` all PASS. Baseline evidence: `pentest/attacker → billing-api` is OPEN (flat network).
 - **2026-12-19 — Week 1 committed and pushed** (`bb4a11e`, public repo). Next: optional evidence in `docs/`, then Week 2: default-deny + allowlist CiliumNetworkPolicies in `k8s/policies/`.
+- **2026-12-19 — Week 2 policies done.** 5 CiliumNetworkPolicies in `k8s/policies/`; attacker → billing-api now DROPPED (Hubble: `policy-verdict:none INGRESS DENIED`); `make verify` and `make pentest` (8 negative cases incl. L7 403s) PASS per user. Week 2 evidence files in `docs/` not yet saved (see Resume #3).

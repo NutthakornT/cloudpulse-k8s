@@ -1,0 +1,27 @@
+# The frontend may open connections ONLY to auth-api:8080 and billing-api:8080.
+# (L7 method/path filtering is enforced on the receiving side, see 30 and 40.)
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: frontend-egress
+  namespace: cloudpulse
+spec:
+  description: "frontend -> auth-api:8080 and billing-api:8080"
+  endpointSelector:
+    matchLabels:
+      app: frontend
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app: auth-api
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app: billing-api
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

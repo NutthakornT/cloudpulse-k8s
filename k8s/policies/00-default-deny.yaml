@@ -1,0 +1,15 @@
+# Step 1 of Zero Trust: deny everything in the cloudpulse namespace.
+# An empty rule ("- {}") switches enforcement ON for the selected pods but
+# allows nothing, so every flow must be explicitly allowed by another policy.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: default-deny
+  namespace: cloudpulse
+spec:
+  description: "Default deny all ingress and egress for every pod in cloudpulse"
+  endpointSelector: {}
+  ingress:
+    - {}
+  egress:
+    - {}
