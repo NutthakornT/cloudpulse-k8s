@@ -1,0 +1,24 @@
+# All cloudpulse pods may ask kube-dns (port 53). Without this, service names
+# like "auth-api" stop resolving once default-deny is on.
+# The dns rule sends lookups through Cilium's DNS proxy, so Hubble can show
+# which names each pod resolves.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: cloudpulse
+spec:
+  description: "All cloudpulse pods -> kube-dns:53"
+  endpointSelector: {}
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"

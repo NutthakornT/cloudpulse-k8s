@@ -1,0 +1,25 @@
+# billing-api accepts traffic only from the frontend, and only GET /invoices.
+# DELETE /invoices/{id} (which the app supports) is denied at L7, and anything
+# from pentest/attacker never matches fromEndpoints, so it is dropped.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: billing-api-ingress
+  namespace: cloudpulse
+spec:
+  description: "frontend -> billing-api: GET /invoices only"
+  endpointSelector:
+    matchLabels:
+      app: billing-api
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: frontend
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: "/invoices"

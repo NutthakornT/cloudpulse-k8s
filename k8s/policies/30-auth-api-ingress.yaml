@@ -1,0 +1,23 @@
+# auth-api accepts traffic only from the frontend, and only POST /login.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: auth-api-ingress
+  namespace: cloudpulse
+spec:
+  description: "frontend -> auth-api: POST /login only"
+  endpointSelector:
+    matchLabels:
+      app: auth-api
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: frontend
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: "/login"

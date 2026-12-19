@@ -1,0 +1,10 @@
+# Apply with: kubectl apply -k k8s/policies
+# Roll back with: kubectl delete -k k8s/policies
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 00-default-deny.yaml
+  - 10-allow-dns.yaml
+  - 20-frontend-egress.yaml
+  - 30-auth-api-ingress.yaml
+  - 40-billing-api-ingress.yaml

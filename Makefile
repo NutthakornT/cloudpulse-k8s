@@ -4,7 +4,7 @@ CILIUM_VER ?= 1.20.3
 VERSION    ?= 0.1.0
 SERVICES   := frontend auth-api billing-api
 
-.PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf down
+.PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf policies pentest down
 
 help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -37,6 +37,12 @@ deploy: ## Apply manifests and wait until available
 
 verify: ## Run the verification gates
 	./scripts/verify.sh
+
+policies: ## Apply CiliumNetworkPolicies
+	kubectl apply -k k8s/policies
+
+pentest: ## Prove the policies block lateral movement
+	./scripts/pentest.sh
 
 hubble-ui: ## Open Hubble UI (http://localhost:12000)
 	cilium hubble ui
