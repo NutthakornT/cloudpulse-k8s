@@ -1,0 +1,15 @@
+== Cluster & CNI ==
+  PASS  all nodes Ready
+  PASS  Cilium healthy
+  PASS  kube-proxy absent (eBPF replaces it)
+  PASS  Hubble Relay available
+== Workloads ==
+  PASS  cloudpulse deployments Available
+  PASS  attacker pod Available
+== Service-to-service traffic ==
+  PASS  frontend -> auth-api   (/api/login)
+  PASS  frontend -> billing-api (/api/invoices)
+== Zero-Trust baseline (lateral movement) ==
+  OPEN  pentest/attacker -> billing-api is reachable (flat network: expected in Week 1, Week 2 must make this DROPPED)
+
+RESULT: all gates passed

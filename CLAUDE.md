@@ -36,8 +36,7 @@ CV portfolio project for Network / Cloud Engineer roles.
 
 ## Resume here (next session)
 1. **After a Windows reboot:** start Docker Desktop first. The kind cluster normally comes back by itself. Check: `kubectl get nodes` (3 Ready) → `make verify`. If the cluster is broken: `make down && make up`.
-2. **Not done yet:** first commit + GitHub push. Nothing is committed and there's no remote yet.
-   `gh auth login` → check `git config --global user.name/user.email` (noreply email suggested) → `git add -A && git status` → `git commit -m "Week 1: kind cluster, Cilium/Hubble config, microservice scaffolding"` → `gh repo create cloudpulse-k8s --public --source=. --remote=origin --push`
+2. **Done:** first commit `bb4a11e` pushed to https://github.com/NutthakornT/cloudpulse-k8s (public, noreply email set in repo git config).
 3. Optional evidence: `./scripts/verify.sh > docs/week1-verify.txt` + Hubble UI screenshot (`make hubble-ui`, http://localhost:12000) → `docs/`.
 4. **Then Week 2:** default-deny + allowlist CiliumNetworkPolicies in `k8s/policies/` (frontend→auth-api, frontend→billing-api GET only via L7, all→kube-dns:53; block pentest/attacker). Prove with `hubble observe --verdict DROPPED`.
 
@@ -46,4 +45,4 @@ CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.
 
 ## Status log
 - **2026-12-15 — Week 1 cluster verified.** kind v1.37 (3 nodes Ready), Cilium 1.20.3 + Hubble healthy, kube-proxy absent, 6 app pods spread across both workers, `make verify` all PASS. Baseline evidence: `pentest/attacker → billing-api` is OPEN (flat network).
-  Next: `gh auth login` → first commit → `gh repo create … --push`. Then Week 2: default-deny + allowlist CiliumNetworkPolicies in `k8s/policies/`.
+- **2026-12-19 — Week 1 committed and pushed** (`bb4a11e`, public repo). Next: optional evidence in `docs/`, then Week 2: default-deny + allowlist CiliumNetworkPolicies in `k8s/policies/`.
