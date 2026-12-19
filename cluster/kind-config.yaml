@@ -1,0 +1,30 @@
+# kind cluster for CloudPulse-K8s
+# Each "node" is a Docker container running kubelet. We get 1 control-plane + 2 workers
+# so pod-to-pod traffic actually crosses nodes (more realistic Hubble flows).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: cloudpulse
+
+networking:
+  # No default CNI (kindnet) -> pods get no network until Cilium is installed.
+  # Expect nodes to be "NotReady" right after `kind create cluster`. That's correct.
+  disableDefaultCNI: true
+  # No kube-proxy -> Cilium's eBPF datapath handles ClusterIP/NodePort Services
+  # instead of iptables chains ("kube-proxy replacement").
+  kubeProxyMode: none
+  podSubnet: "10.244.0.0/16"     # pod IPs (each node gets a /24 slice)
+  serviceSubnet: "10.96.0.0/16"  # virtual ClusterIP range for Services
+
+nodes:
+  - role: control-plane
+    labels:
+      ingress-ready: "true"       # Week 3: ingress controller will be pinned here
+    extraPortMappings:            # Windows/WSL localhost:8080 -> node port 80 (Week 3 ingress)
+      - containerPort: 80
+        hostPort: 8080
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 8443
+        protocol: TCP
+  - role: worker
+  - role: worker

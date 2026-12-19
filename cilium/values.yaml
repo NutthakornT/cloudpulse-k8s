@@ -1,0 +1,46 @@
+# Cilium Helm values for CloudPulse-K8s (chart version pinned in Makefile: CILIUM_VER)
+# Install:  make cilium
+
+# --- Datapath ---------------------------------------------------------------
+# Replace kube-proxy: Service load-balancing is done by eBPF maps in the kernel
+# (O(1) hash lookups) instead of long iptables rule chains.
+kubeProxyReplacement: true
+# Without kube-proxy, Cilium must reach the API server directly (not via its
+# ClusterIP). In kind, the control-plane container is "<cluster>-control-plane".
+k8sServiceHost: cloudpulse-control-plane
+k8sServicePort: 6443
+
+# Pod IPs come from each node's podCIDR (set by Kubernetes from kind's podSubnet).
+ipam:
+  mode: kubernetes
+
+# Overlay networking: pod traffic between nodes is wrapped in VXLAN.
+routingMode: tunnel
+tunnelProtocol: vxlan
+
+operator:
+  replicas: 1          # single replica is enough for a local lab
+  prometheus:
+    enabled: true
+
+# Agent metrics for Week 4 (Prometheus/Grafana)
+prometheus:
+  enabled: true
+
+# --- Observability: Hubble ---------------------------------------------------
+hubble:
+  enabled: true
+  relay:
+    enabled: true      # aggregates flows from all nodes -> `hubble observe` / UI
+  ui:
+    enabled: true      # service map in the browser
+  metrics:
+    enableOpenMetrics: true
+    enabled:
+      - dns
+      - drop           # dropped packets + drop reason (policy denied, etc.)
+      - tcp
+      - flow
+      - port-distribution
+      - icmp
+      - "httpV2:exemplars=true;labelsContext=source_ip,source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction"
