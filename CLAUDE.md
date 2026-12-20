@@ -29,7 +29,7 @@ CV portfolio project for Network / Cloud Engineer roles.
 | `docs/` | Architecture notes, evidence, screenshots |
 
 ## Key commands
-`make up` (everything) · `make cluster` · `make cilium` · `make build load deploy` · `make verify` · `make policies` · `make pentest` · `make hubble-ui` · `make down`
+`make up` (everything, incl. policies) · `make cluster` · `make cilium` · `make build load deploy` · `make verify` · `make policies` · `make pentest` · `make hubble-ui` · `make down`
 `hubble observe` CLI needs the relay forwarded first: second terminal, `cilium hubble port-forward` (else error `127.0.0.1:4245 connection refused`).
 
 ## Traffic model
@@ -37,10 +37,10 @@ CV portfolio project for Network / Cloud Engineer roles.
 `pentest/attacker → billing-api` is the lateral-movement path Week 2 must turn into `DROPPED`.
 
 ## Resume here (next session)
-1. **After a Windows reboot:** start Docker Desktop first. The kind cluster normally comes back by itself. Check: `kubectl get nodes` (3 Ready) → `make verify` → `make pentest`. If the cluster is broken: `make down && make up`, then `make policies` (policies are NOT part of `make up`).
+1. **After a Windows reboot:** start Docker Desktop first. The kind cluster normally comes back by itself. Check: `kubectl get nodes` (3 Ready) → `make verify` → `make pentest`. If the cluster is broken: `make down && make up` (includes policies).
 2. **Week 2 policies are written, applied and passing** (`make verify` + `make pentest` PASS). Committed and pushed.
 3. **Week 2 evidence saved:** `docs/week2-pentest.txt` (8/8 PASS), `docs/week2-dropped.txt` (Hubble DROPPED flows). Hubble UI screenshots of the L7 drops: `docs/week2-hubble-l7-delete-billing.png` (frontend DELETE /invoices/1 dropped), `docs/week2-hubble-l7-get-login.png` (frontend GET /login dropped).
-4. **Next: Week 3 — Ingress, Traffic Management & Security Hardening.** Start with Week 2 leftovers: `make policies` into `make up`; egress deny for `pentest` namespace; make `make verify` fail if attacker is OPEN. Then:
+4. **Next: Week 3 — Ingress, Traffic Management & Security Hardening.** Leftovers done: `policies` is in `make up`; `make verify` fails unless the attacker is dropped. Next: egress deny for `pentest` namespace. Then:
    - Ingress via Cilium Gateway API (kind host ports 8080/8443 already mapped) + cert-manager TLS (self-signed CA). Add policy allowing gateway/ingress traffic to frontend (default-deny will block it).
    - Hardening: non-root, read-only rootfs, drop all caps, no privilege escalation, Pod Security `restricted` label, per-service ServiceAccount + RBAC, `automountServiceAccountToken: false`; add a test that fails if a pod runs as root.
    - Extra: Cilium WireGuard transparent encryption between nodes.
@@ -56,3 +56,4 @@ CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.
 - **2026-12-19 — Week 2 policies done.** 5 CiliumNetworkPolicies in `k8s/policies/`; attacker → billing-api now DROPPED (Hubble: `policy-verdict:none INGRESS DENIED`); `make verify` and `make pentest` (8 negative cases incl. L7 403s) PASS per user. Evidence committed: `docs/week2-pentest.txt`, `docs/week2-dropped.txt`, 2 Hubble UI L7-drop screenshots.
 - **2026-12-19 — README rewritten** with before/after story, mermaid diagram, policy table, embedded evidence screenshots, quick start. Update its Status checklist as new weeks finish.
 - **2026-12-19 — Week 3/4 plan recorded** (see Resume #4). Ready to start Week 3.
+- **2026-12-20 — Week 3 step 1.** `make up` applies policies; `make verify` now gates on the attacker being dropped. `make verify` PASS per user.
