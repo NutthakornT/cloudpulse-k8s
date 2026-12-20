@@ -1,0 +1,19 @@
+# Default-deny also blocks the gateway. Cilium gives gateway (Envoy) traffic the
+# reserved "ingress" identity; let that identity, and only it, into the frontend.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gateway-to-frontend
+  namespace: cloudpulse
+spec:
+  description: "Cilium Gateway -> frontend:8080"
+  endpointSelector:
+    matchLabels:
+      app: frontend
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

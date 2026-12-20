@@ -44,3 +44,26 @@ hubble:
       - port-distribution
       - icmp
       - "httpV2:exemplars=true;labelsContext=source_ip,source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction"
+
+# --- Week 3: Gateway API ----------------------------------------------------
+# North-south traffic: browser -> Envoy (run by Cilium) -> frontend.
+# kind has no cloud load balancer, so Envoy listens directly on the node's ports
+# ("host network"), only on the node that kind maps to localhost:8080/8443.
+gatewayAPI:
+  enabled: true
+  hostNetwork:
+    enabled: true
+    nodes:
+      matchLabels:
+        ingress-ready: "true"
+
+# Ports 80/443 are privileged: Envoy needs NET_BIND_SERVICE to listen on them.
+# NET_ADMIN and SYS_ADMIN are the chart defaults (a list override replaces them all).
+envoy:
+  securityContext:
+    capabilities:
+      keepCapNetBindService: true
+      envoy:
+        - NET_ADMIN
+        - SYS_ADMIN
+        - NET_BIND_SERVICE

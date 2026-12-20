@@ -30,6 +30,10 @@ echo "== Service-to-service traffic =="
 check "frontend -> auth-api   (/api/login)"    http_from_frontend http://localhost:8080/api/login?user=alice
 check "frontend -> billing-api (/api/invoices)" http_from_frontend http://localhost:8080/api/invoices
 
+echo "== Gateway (from your machine) =="
+check "localhost:8080/api/invoices via the gateway" \
+  curl -sf -o /dev/null -m 5 --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080/api/invoices
+
 echo "== Zero Trust (lateral movement) =="
 # Only a timeout (curl exit 28 = packets dropped) passes. Any other error, such as
 # a missing attacker pod, must not be mistaken for "blocked".
