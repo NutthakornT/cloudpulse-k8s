@@ -5,7 +5,8 @@ Zero-Trust microservices lab on Kubernetes: **kind** + **Cilium (eBPF)** + **Hub
 A three-service app runs on a flat Kubernetes network where any pod can reach any other.
 This project locks it down with default-deny, identity-based network policies (including
 HTTP method/path rules), then proves with an attacker pod and kernel-level flow logs that
-lateral movement is blocked.
+lateral movement is blocked. On top of that: an HTTPS entry point (Gateway API), hardened
+pods, and WireGuard encryption between nodes.
 
 ## The problem: a flat network
 
@@ -72,14 +73,42 @@ on an otherwise allowed connection:
 *`frontend -> auth-api`: only `POST /login` is allowed; `GET /login` is dropped.*
 
 **3. Automated tests.** `make pentest` runs 19 negative cases and must report all PASS
-(output: [`docs/week2-pentest.txt`](docs/week2-pentest.txt)):
+(output: [`docs/week3-pentest.txt`](docs/week3-pentest.txt)):
 
 - attacker -> billing-api, auth-api, frontend: dropped
 - billing-api -> auth-api and auth-api -> billing-api (lateral movement inside the namespace): dropped
 - frontend -> Kubernetes API: dropped
 - frontend `GET /login` and `DELETE /invoices/1`: HTTP 403 from the L7 proxy
+- attacker -> Kubernetes API: dropped on the way out
+- a temporary outsider pod with free egress -> billing-api, auth-api: dropped on the way in
+- `/metrics` through the gateway: HTTP 404 (not published)
+- all 6 app pods: non-root, read-only filesystem, no token, no capabilities
+- an unhardened pod in `cloudpulse`: rejected by Pod Security
 
 `make verify` covers the other half: the allowed paths still work, and it fails if the attacker gets through.
+
+## A public entry point, with TLS
+
+Cilium's Gateway API publishes only `/` and `/api` on the frontend. cert-manager issues the
+certificate from a lab CA created inside the cluster, so no private key is in git.
+Under default-deny the gateway is blocked too, until a policy allows it:
+
+| Before `60-gateway-to-frontend` | After |
+|---|---|
+| ![503 from the gateway](docs/week3-gateway-before.png) | ![200 with invoices](docs/week3-gateway-after.png) |
+
+![HTTPS with a certificate from the lab CA](docs/week3-tls.png)
+
+## Hardening and encryption
+
+- **Pods:** non-root, read-only root filesystem, all capabilities dropped, seccomp,
+  one ServiceAccount per service with no token mounted
+- **Namespace:** Pod Security `restricted` rejects pods that are not locked down
+- **Attacker namespace:** egress limited to DNS
+  ([Hubble: `EGRESS DENIED`](docs/week3-egress-drop.png))
+- **In transit:** WireGuard encrypts pod traffic that crosses nodes
+
+![WireGuard on, all verification gates passing](docs/week3-wireguard.png)
 
 ## Architecture
 
@@ -102,10 +131,11 @@ on an otherwise allowed connection:
 
 ## Quick start
 
-Requires Docker, kind, kubectl, helm, the `cilium` and `hubble` CLIs.
+Requires Docker, kind, kubectl, helm, the `cilium` and `hubble` CLIs, and free ports 8080
+and 8443.
 
 ```bash
-make up         # kind cluster -> Cilium/Hubble -> build/load images -> deploy -> policies -> verify
+make up         # cluster -> Cilium -> cert-manager -> images -> deploy -> policies -> verify
 make verify     # allowed traffic works
 make pentest    # blocked traffic is blocked
 make hubble-ui  # service map at http://localhost:12000
