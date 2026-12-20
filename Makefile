@@ -2,17 +2,18 @@
 CLUSTER    ?= cloudpulse
 CILIUM_VER ?= 1.20.3
 VERSION    ?= 0.1.0
+CERTMGR_VER ?= v1.22.0
 GWAPI_VER  ?= v1.6.3
 GWAPI_URL  := https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/$(GWAPI_VER)/config/crd/standard
 GWAPI_CRDS := gatewayclasses gateways httproutes referencegrants grpcroutes backendtlspolicies tlsroutes
 SERVICES   := frontend auth-api billing-api
 
-.PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf policies pentest down
+.PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf policies pentest down certs
 
 help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
 
-up: cluster cilium build load deploy policies verify ## Full rebuild from zero
+up: cluster cilium certs build load deploy policies verify ## Full rebuild from zero
 
 cluster: ## Create the kind cluster (nodes stay NotReady until Cilium)
 	kind create cluster --config cluster/kind-config.yaml
@@ -27,6 +28,11 @@ cilium: ## Install/upgrade Cilium + Hubble via Helm and wait for health
 	# Restart so a config change on an existing cluster takes effect
 	kubectl -n kube-system rollout restart deploy/cilium-operator ds/cilium ds/cilium-envoy
 	cilium status --wait
+
+certs: ## Install cert-manager (issues the Gateway's TLS certificate)
+	helm upgrade --install cert-manager cert-manager --repo https://charts.jetstack.io \
+	  --version $(CERTMGR_VER) --namespace cert-manager --create-namespace \
+	  --set crds.enabled=true --wait
 
 build: ## Build service images
 	@for s in $(SERVICES); do \

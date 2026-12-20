@@ -96,7 +96,7 @@ on an otherwise allowed connection:
 | `k8s/base/` | `cloudpulse` namespace: Deployments + Services |
 | `k8s/pentest/` | `pentest` namespace: attacker pod |
 | `k8s/policies/` | CiliumNetworkPolicies |
-| `k8s/gateway/` | Gateway API entry point (`http://localhost:8080`) |
+| `k8s/gateway/` | Gateway API entry point (`http://localhost:8080`, `https://localhost:8443` with a lab CA) |
 | `scripts/` | `verify.sh` (allowed paths work), `pentest.sh` (blocked paths stay blocked) |
 | `docs/` | Evidence: Hubble screenshots and test output |
 
