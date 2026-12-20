@@ -5,3 +5,5 @@ metadata:
   labels:
     app.kubernetes.io/part-of: cloudpulse
     zone: trusted
+    # Pod Security: the API server rejects pods that are not locked down.
+    pod-security.kubernetes.io/enforce: restricted
