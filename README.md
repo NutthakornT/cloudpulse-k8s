@@ -77,7 +77,7 @@ on an otherwise allowed connection:
 - frontend -> Kubernetes API: dropped
 - frontend `GET /login` and `DELETE /invoices/1`: HTTP 403 from the L7 proxy
 
-`make verify` covers the other half: the allowed paths still work.
+`make verify` covers the other half: the allowed paths still work, and it fails if the attacker gets through.
 
 ## Architecture
 
@@ -102,8 +102,7 @@ on an otherwise allowed connection:
 Requires Docker, kind, kubectl, helm, the `cilium` and `hubble` CLIs.
 
 ```bash
-make up         # kind cluster -> Cilium/Hubble -> build/load images -> deploy -> verify
-make policies   # apply the CiliumNetworkPolicies (not part of `make up` yet)
+make up         # kind cluster -> Cilium/Hubble -> build/load images -> deploy -> policies -> verify
 make verify     # allowed traffic works
 make pentest    # blocked traffic is blocked
 make hubble-ui  # service map at http://localhost:12000

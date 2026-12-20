@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Week 1 verification gates for CloudPulse-K8s. Exit code 0 = all PASS.
+# Verification gates for CloudPulse-K8s. Exit code 0 = all PASS.
 set -uo pipefail
 
 NS=cloudpulse
@@ -30,12 +30,16 @@ echo "== Service-to-service traffic =="
 check "frontend -> auth-api   (/api/login)"    http_from_frontend http://localhost:8080/api/login?user=alice
 check "frontend -> billing-api (/api/invoices)" http_from_frontend http://localhost:8080/api/invoices
 
-echo "== Zero-Trust baseline (lateral movement) =="
-if kubectl -n pentest exec deploy/attacker -- curl -s -m 3 -o /dev/null http://billing-api.$NS:8080/invoices; then
-  echo "  OPEN  pentest/attacker -> billing-api is reachable (flat network: expected in Week 1, Week 2 must make this DROPPED)"
-else
-  echo "  BLOCKED pentest/attacker -> billing-api (policies are enforcing)"
-fi
+echo "== Zero Trust (lateral movement) =="
+# Only a timeout (curl exit 28 = packets dropped) passes. Any other error, such as
+# a missing attacker pod, must not be mistaken for "blocked".
+kubectl -n pentest exec deploy/attacker -- curl -s -m 3 -o /dev/null http://billing-api.$NS:8080/invoices >/dev/null 2>&1
+rc=$?
+case $rc in
+  28) echo "  PASS  pentest/attacker -> billing-api is dropped" ;;
+  0)  echo "  FAIL  pentest/attacker -> billing-api is OPEN (run: make policies)"; fail=1 ;;
+  *)  echo "  FAIL  attacker test could not run cleanly (exit $rc)"; fail=1 ;;
+esac
 
 echo
 if [ $fail -eq 0 ]; then echo "RESULT: all gates passed"; else echo "RESULT: some gates FAILED"; fi

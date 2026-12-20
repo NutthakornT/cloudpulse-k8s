@@ -9,7 +9,7 @@ SERVICES   := frontend auth-api billing-api
 help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
 
-up: cluster cilium build load deploy verify ## Full rebuild from zero
+up: cluster cilium build load deploy policies verify ## Full rebuild from zero
 
 cluster: ## Create the kind cluster (nodes stay NotReady until Cilium)
 	kind create cluster --config cluster/kind-config.yaml
