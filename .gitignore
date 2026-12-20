@@ -31,3 +31,7 @@ Thumbs.db
 
 # --- Helm ---
 charts/*.tgz
+
+# Personal notes: kept locally, not published
+CLAUDE.md
+docs/commands.md
