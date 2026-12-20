@@ -2,6 +2,9 @@
 CLUSTER    ?= cloudpulse
 CILIUM_VER ?= 1.20.3
 VERSION    ?= 0.1.0
+GWAPI_VER  ?= v1.6.3
+GWAPI_URL  := https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/$(GWAPI_VER)/config/crd/standard
+GWAPI_CRDS := gatewayclasses gateways httproutes referencegrants grpcroutes backendtlspolicies tlsroutes
 SERVICES   := frontend auth-api billing-api
 
 .PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf policies pentest down
@@ -16,9 +19,13 @@ cluster: ## Create the kind cluster (nodes stay NotReady until Cilium)
 	kubectl get nodes -o wide
 
 cilium: ## Install/upgrade Cilium + Hubble via Helm and wait for health
+	@for c in $(GWAPI_CRDS); do \
+	  kubectl apply --server-side -f $(GWAPI_URL)/gateway.networking.k8s.io_$$c.yaml || exit 1; done
 	helm repo add cilium https://helm.cilium.io --force-update
 	helm upgrade --install cilium cilium/cilium --version $(CILIUM_VER) \
 	  --namespace kube-system -f cilium/values.yaml
+	# Restart so a config change on an existing cluster takes effect
+	kubectl -n kube-system rollout restart deploy/cilium-operator ds/cilium ds/cilium-envoy
 	cilium status --wait
 
 build: ## Build service images
@@ -32,6 +39,7 @@ load: ## Copy images into the kind nodes (no registry needed)
 deploy: ## Apply manifests and wait until available
 	kubectl apply -k k8s/base
 	kubectl apply -k k8s/pentest
+	kubectl apply -k k8s/gateway
 	kubectl -n cloudpulse wait --for=condition=Available deploy --all --timeout=180s
 	kubectl -n pentest wait --for=condition=Available deploy --all --timeout=300s
 

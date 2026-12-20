@@ -43,6 +43,8 @@ flowchart LR
 | `20-frontend-egress` | frontend may connect only to auth-api:8080 and billing-api:8080 |
 | `30-auth-api-ingress` | auth-api accepts only the frontend, and only `POST /login` (L7) |
 | `40-billing-api-ingress` | billing-api accepts only the frontend, and only `GET /invoices` (L7) |
+| `50-pentest-egress` | pods in `pentest` may only query DNS |
+| `60-gateway-to-frontend` | the Gateway (Cilium `ingress` identity) may reach frontend:8080 |
 
 Policies match pod **labels** (identity), not IP addresses, so they keep working when
 pods restart and get new IPs. No rule names the attacker: it is blocked simply because it
@@ -69,7 +71,7 @@ on an otherwise allowed connection:
 
 *`frontend -> auth-api`: only `POST /login` is allowed; `GET /login` is dropped.*
 
-**3. Automated tests.** `make pentest` runs 8 negative cases and must report all PASS
+**3. Automated tests.** `make pentest` runs 12 negative cases and must report all PASS
 (output: [`docs/week2-pentest.txt`](docs/week2-pentest.txt)):
 
 - attacker -> billing-api, auth-api, frontend: dropped
@@ -94,6 +96,7 @@ on an otherwise allowed connection:
 | `k8s/base/` | `cloudpulse` namespace: Deployments + Services |
 | `k8s/pentest/` | `pentest` namespace: attacker pod |
 | `k8s/policies/` | CiliumNetworkPolicies |
+| `k8s/gateway/` | Gateway API entry point (`http://localhost:8080`) |
 | `scripts/` | `verify.sh` (allowed paths work), `pentest.sh` (blocked paths stay blocked) |
 | `docs/` | Evidence: Hubble screenshots and test output |
 
