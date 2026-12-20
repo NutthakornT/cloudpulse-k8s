@@ -8,3 +8,4 @@ resources:
   - 20-frontend-egress.yaml
   - 30-auth-api-ingress.yaml
   - 40-billing-api-ingress.yaml
+  - 50-pentest-egress.yaml

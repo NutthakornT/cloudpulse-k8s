@@ -23,9 +23,9 @@ CV portfolio project for Network / Cloud Engineer roles.
 | `services/<name>/` | Python FastAPI services: `frontend`, `auth-api`, `billing-api` (port 8080, `/healthz`, `/metrics`) |
 | `k8s/base/` | `cloudpulse` namespace: Deployments + Services (kustomize) |
 | `k8s/pentest/` | `pentest` namespace: `attacker` (netshoot) for lateral-movement tests |
-| `k8s/policies/` | CiliumNetworkPolicies, applied with `kubectl apply -k k8s/policies`: `00-default-deny`, `10-allow-dns`, `20-frontend-egress`, `30-auth-api-ingress` (POST /login), `40-billing-api-ingress` (GET /invoices) |
+| `k8s/policies/` | CiliumNetworkPolicies, applied with `kubectl apply -k k8s/policies`: `00-default-deny`, `10-allow-dns`, `20-frontend-egress`, `30-auth-api-ingress` (POST /login), `40-billing-api-ingress` (GET /invoices), `50-pentest-egress` (DNS only) |
 | `scripts/verify.sh` | Verification gates: allowed paths work (`make verify`) |
-| `scripts/pentest.sh` | Policy tests: 8 cases that must be blocked/403 (`make pentest`) |
+| `scripts/pentest.sh` | Policy tests: 11 cases that must be blocked/403 (`make pentest`) |
 | `docs/` | Architecture notes, evidence, screenshots |
 
 ## Key commands
@@ -40,7 +40,7 @@ CV portfolio project for Network / Cloud Engineer roles.
 1. **After a Windows reboot:** start Docker Desktop first. The kind cluster normally comes back by itself. Check: `kubectl get nodes` (3 Ready) → `make verify` → `make pentest`. If the cluster is broken: `make down && make up` (includes policies).
 2. **Week 2 policies are written, applied and passing** (`make verify` + `make pentest` PASS). Committed and pushed.
 3. **Week 2 evidence saved:** `docs/week2-pentest.txt` (8/8 PASS), `docs/week2-dropped.txt` (Hubble DROPPED flows). Hubble UI screenshots of the L7 drops: `docs/week2-hubble-l7-delete-billing.png` (frontend DELETE /invoices/1 dropped), `docs/week2-hubble-l7-get-login.png` (frontend GET /login dropped).
-4. **Next: Week 3 — Ingress, Traffic Management & Security Hardening.** Leftovers done: `policies` is in `make up`; `make verify` fails unless the attacker is dropped. Next: egress deny for `pentest` namespace. Then:
+4. **Next: Week 3 — Ingress, Traffic Management & Security Hardening.** Leftovers done: `policies` is in `make up`; `make verify` fails unless the attacker is dropped. Pentest egress deny done (evidence `docs/week3-pentest.png`, `docs/week3-egress-drop.png`). Next:
    - Ingress via Cilium Gateway API (kind host ports 8080/8443 already mapped) + cert-manager TLS (self-signed CA). Add policy allowing gateway/ingress traffic to frontend (default-deny will block it).
    - Hardening: non-root, read-only rootfs, drop all caps, no privilege escalation, Pod Security `restricted` label, per-service ServiceAccount + RBAC, `automountServiceAccountToken: false`; add a test that fails if a pod runs as root.
    - Extra: Cilium WireGuard transparent encryption between nodes.
@@ -57,3 +57,4 @@ CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.
 - **2026-12-19 — README rewritten** with before/after story, mermaid diagram, policy table, embedded evidence screenshots, quick start. Update its Status checklist as new weeks finish.
 - **2026-12-19 — Week 3/4 plan recorded** (see Resume #4). Ready to start Week 3.
 - **2026-12-20 — Week 3 step 1.** `make up` applies policies; `make verify` now gates on the attacker being dropped. `make verify` PASS per user.
+- **2026-12-20 — Week 3 step 2.** `pentest` egress limited to DNS; `make pentest` adds an outsider-pod ingress test (11/11 PASS); `make verify` PASS per user.
