@@ -26,7 +26,7 @@ CV portfolio project for Network / Cloud Engineer roles.
 | `k8s/policies/` | CiliumNetworkPolicies, applied with `kubectl apply -k k8s/policies`: `00-default-deny`, `10-allow-dns`, `20-frontend-egress`, `30-auth-api-ingress` (POST /login), `40-billing-api-ingress` (GET /invoices), `50-pentest-egress` (DNS only), `60-gateway-to-frontend` |
 | `k8s/gateway/` | Cilium Gateway API: Gateway (HTTP 8080, HTTPS 8443) + HTTPRoute (`/`, `/api` only) + cert-manager lab CA, host network on control-plane |
 | `scripts/verify.sh` | Verification gates: allowed paths work (`make verify`) |
-| `scripts/pentest.sh` | Policy tests: 12 cases that must be blocked/403 (`make pentest`) |
+| `scripts/pentest.sh` | Policy + hardening tests: 19 cases that must be blocked/rejected (`make pentest`) |
 | `docs/` | Architecture notes, evidence, screenshots |
 
 ## Key commands
@@ -61,3 +61,4 @@ CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.
 - **2026-12-20 — Week 3 step 2.** `pentest` egress limited to DNS; `make pentest` adds an outsider-pod ingress test (11/11 PASS); `make verify` PASS per user.
 - **2026-12-20 — Week 3 step 3.** Gateway API (CRDs v1.6.3) on `localhost:8080`; before policy 503, after 200; `make verify` + `make pentest` (12) PASS per user. Evidence `docs/week3-gateway-*.png`. Next: cert-manager TLS, then pod hardening, WireGuard.
 - **2026-12-20 — Week 3 step 4.** cert-manager v1.22.0 (`make certs`), lab CA, HTTPS on `localhost:8443` (TLS 1.3); `make verify` PASS per user. Evidence `docs/week3-tls.png`. Next: pod hardening, WireGuard.
+- **2026-12-20 — Week 3 step 5.** App pods hardened (read-only rootfs, no caps, seccomp, own ServiceAccount, no token), namespace Pod Security `restricted`; `make pentest` 19/19 + `make verify` PASS per user. Evidence `docs/week3-hardening.png`. Next: WireGuard.

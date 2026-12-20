@@ -1,3 +1,11 @@
+# Its own identity, with no permissions granted to it.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: frontend
+  namespace: cloudpulse
+automountServiceAccountToken: false
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -18,6 +26,10 @@ spec:
         tier: edge
         app.kubernetes.io/part-of: cloudpulse
     spec:
+      serviceAccountName: frontend
+      automountServiceAccountToken: false   # the app never calls the Kubernetes API
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }   # block unusual system calls
       containers:
         - name: frontend
           image: cloudpulse/frontend:0.1.0   # built locally, loaded with 'kind load'
@@ -43,6 +55,9 @@ spec:
           securityContext:
             runAsNonRoot: true
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true      # an intruder cannot add or change files
+            capabilities:
+              drop: ["ALL"]                   # no special kernel powers
 ---
 apiVersion: v1
 kind: Service

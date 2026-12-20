@@ -71,7 +71,7 @@ on an otherwise allowed connection:
 
 *`frontend -> auth-api`: only `POST /login` is allowed; `GET /login` is dropped.*
 
-**3. Automated tests.** `make pentest` runs 12 negative cases and must report all PASS
+**3. Automated tests.** `make pentest` runs 19 negative cases and must report all PASS
 (output: [`docs/week2-pentest.txt`](docs/week2-pentest.txt)):
 
 - attacker -> billing-api, auth-api, frontend: dropped
