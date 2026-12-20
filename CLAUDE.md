@@ -41,11 +41,8 @@ CV portfolio project for Network / Cloud Engineer roles.
 1. **After a Windows reboot:** start Docker Desktop first. The kind cluster normally comes back by itself. Check: `kubectl get nodes` (3 Ready) → `make verify` → `make pentest`. If the cluster is broken: `make down && make up` (includes policies).
 2. **Week 2 policies are written, applied and passing** (`make verify` + `make pentest` PASS). Committed and pushed.
 3. **Week 2 evidence saved:** `docs/week2-pentest.txt` (8/8 PASS), `docs/week2-dropped.txt` (Hubble DROPPED flows). Hubble UI screenshots of the L7 drops: `docs/week2-hubble-l7-delete-billing.png` (frontend DELETE /invoices/1 dropped), `docs/week2-hubble-l7-get-login.png` (frontend GET /login dropped).
-4. **Next: Week 3 — Ingress, Traffic Management & Security Hardening.** Leftovers done: `policies` is in `make up`; `make verify` fails unless the attacker is dropped. Pentest egress deny done (evidence `docs/week3-pentest.png`, `docs/week3-egress-drop.png`). Next:
-   - Ingress via Cilium Gateway API (kind host ports 8080/8443 already mapped) + cert-manager TLS (self-signed CA). Add policy allowing gateway/ingress traffic to frontend (default-deny will block it).
-   - Hardening: non-root, read-only rootfs, drop all caps, no privilege escalation, Pod Security `restricted` label, per-service ServiceAccount + RBAC, `automountServiceAccountToken: false`; add a test that fails if a pod runs as root.
-   - Extra: Cilium WireGuard transparent encryption between nodes.
-   **Week 4 — Observability, Failure Drills, CV/GitHub polish:** Prometheus + Grafana on Hubble/app metrics (Prometheus scrape of `/metrics` needs an allow rule); drills (kill pod, drain node, remove/add bad policy, fix with Hubble only) each documented in `docs/`; "troubleshooting dropped traffic" runbook; GitHub Actions CI (kind + `make up policies verify pentest`, README badge); CV bullets from real numbers. Optional: Tetragon.
+4. **Week 3 done** (Gateway API, TLS, pod hardening, WireGuard; evidence `docs/week3-*`). **Next: Week 4.**
+   **Week 4 — Observability, Failure Drills, CV/GitHub polish:** Prometheus + Grafana on Hubble/app metrics (Prometheus scrape of `/metrics` needs an allow rule); drills (kill pod, drain node, remove/add bad policy, fix with Hubble only) each documented in `docs/`; "troubleshooting dropped traffic" runbook; GitHub Actions CI (kind + `make up pentest`, README badge); CV bullets from real numbers. Optional: Tetragon.
 5. **Rule for me:** update this file (Resume + Status log) in every commit.
 
 ## Concepts already explained to the user
@@ -62,3 +59,4 @@ CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.
 - **2026-12-20 — Week 3 step 3.** Gateway API (CRDs v1.6.3) on `localhost:8080`; before policy 503, after 200; `make verify` + `make pentest` (12) PASS per user. Evidence `docs/week3-gateway-*.png`. Next: cert-manager TLS, then pod hardening, WireGuard.
 - **2026-12-20 — Week 3 step 4.** cert-manager v1.22.0 (`make certs`), lab CA, HTTPS on `localhost:8443` (TLS 1.3); `make verify` PASS per user. Evidence `docs/week3-tls.png`. Next: pod hardening, WireGuard.
 - **2026-12-20 — Week 3 step 5.** App pods hardened (read-only rootfs, no caps, seccomp, own ServiceAccount, no token), namespace Pod Security `restricted`; `make pentest` 19/19 + `make verify` PASS per user. Evidence `docs/week3-hardening.png`. Next: WireGuard.
+- **2026-12-20 — Week 3 complete.** WireGuard pod-traffic encryption (2 peers per node); `make verify` + `make pentest` 19/19 PASS per user. Evidence `docs/week3-wireguard.png`.

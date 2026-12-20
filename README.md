@@ -123,4 +123,5 @@ hubble observe -n cloudpulse --verdict DROPPED
 
 - [x] Week 1: cluster, Cilium/Hubble, microservices, baseline (open network) evidence
 - [x] Week 2: default-deny + allow-list policies, L7 rules, automated tests, evidence
-- [ ] Next: observability (Prometheus/Grafana on Hubble and app metrics), hardening
+- [x] Week 3: Gateway API, TLS from a lab CA, pod hardening, WireGuard between nodes
+- [ ] Week 4: Prometheus/Grafana, failure drills, troubleshooting runbook, CI

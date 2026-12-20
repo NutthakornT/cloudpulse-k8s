@@ -22,6 +22,18 @@ check "Cilium healthy"                     cilium status --wait --wait-duration 
 check "kube-proxy absent (eBPF replaces it)" bash -c '! kubectl -n kube-system get ds kube-proxy'
 check "Hubble Relay available"             kubectl -n kube-system wait --for=condition=Available deploy/hubble-relay --timeout=60s
 
+# Every agent must use WireGuard and see the other 2 nodes as peers.
+wireguard_on_all_nodes() {
+  local pod pods
+  pods=$(kubectl -n kube-system get pods -l k8s-app=cilium -o name)
+  [ -n "$pods" ] || return 1
+  for pod in $pods; do
+    kubectl -n kube-system exec "$pod" -c cilium-agent -- cilium-dbg status |
+      grep -Eq '^Encryption:.*Wireguard.*Peers: 2' || return 1
+  done
+}
+check "WireGuard encryption on all nodes"  wireguard_on_all_nodes
+
 echo "== Workloads =="
 check "cloudpulse deployments Available"   kubectl -n "$NS" wait --for=condition=Available deploy --all --timeout=90s
 check "attacker pod Available"             kubectl -n pentest wait --for=condition=Available deploy/attacker --timeout=90s
