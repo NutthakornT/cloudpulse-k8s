@@ -67,3 +67,10 @@ envoy:
         - NET_ADMIN
         - SYS_ADMIN
         - NET_BIND_SERVICE
+
+# --- Week 3: encryption in transit ------------------------------------------
+# Pod traffic that crosses nodes goes through a WireGuard tunnel. Each node
+# creates its own key pair; Cilium shares the public keys automatically.
+encryption:
+  enabled: true
+  type: wireguard
