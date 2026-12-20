@@ -34,6 +34,12 @@ echo "== Gateway (from your machine) =="
 check "localhost:8080/api/invoices via the gateway" \
   curl -sf -o /dev/null -m 5 --retry 10 --retry-delay 3 --retry-all-errors http://localhost:8080/api/invoices
 
+# Trust only our lab CA (public certificate, not the key); no "curl -k".
+CA=$(mktemp); trap 'rm -f "$CA"' EXIT
+kubectl -n cert-manager get secret cloudpulse-ca -o jsonpath='{.data.tls\.crt}' | base64 -d > "$CA"
+check "https://localhost:8443 with a certificate from our CA" \
+  curl -sf -o /dev/null -m 5 --retry 10 --retry-delay 3 --retry-all-errors --cacert "$CA" https://localhost:8443/api/invoices
+
 echo "== Zero Trust (lateral movement) =="
 # Only a timeout (curl exit 28 = packets dropped) passes. Any other error, such as
 # a missing attacker pod, must not be mistaken for "blocked".

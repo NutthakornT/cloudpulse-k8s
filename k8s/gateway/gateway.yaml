@@ -1,4 +1,4 @@
-# The public entry point. HTTPS is added in the next step.
+# The public entry point: HTTP and HTTPS.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -10,6 +10,13 @@ spec:
     - name: http
       protocol: HTTP
       port: 80          # node port 80 = localhost:8080 on your machine
+    - name: https
+      protocol: HTTPS
+      port: 443         # node port 443 = localhost:8443
+      tls:
+        mode: Terminate   # decrypt here; gateway -> frontend stays HTTP inside the cluster
+        certificateRefs:
+          - name: cloudpulse-tls
 ---
 # Publish only "/" and "/api/...". /metrics and /healthz stay internal.
 apiVersion: gateway.networking.k8s.io/v1

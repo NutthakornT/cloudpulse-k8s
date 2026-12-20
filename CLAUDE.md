@@ -24,7 +24,7 @@ CV portfolio project for Network / Cloud Engineer roles.
 | `k8s/base/` | `cloudpulse` namespace: Deployments + Services (kustomize) |
 | `k8s/pentest/` | `pentest` namespace: `attacker` (netshoot) for lateral-movement tests |
 | `k8s/policies/` | CiliumNetworkPolicies, applied with `kubectl apply -k k8s/policies`: `00-default-deny`, `10-allow-dns`, `20-frontend-egress`, `30-auth-api-ingress` (POST /login), `40-billing-api-ingress` (GET /invoices), `50-pentest-egress` (DNS only), `60-gateway-to-frontend` |
-| `k8s/gateway/` | Cilium Gateway API: Gateway + HTTPRoute (`/`, `/api` only), host network on control-plane |
+| `k8s/gateway/` | Cilium Gateway API: Gateway (HTTP 8080, HTTPS 8443) + HTTPRoute (`/`, `/api` only) + cert-manager lab CA, host network on control-plane |
 | `scripts/verify.sh` | Verification gates: allowed paths work (`make verify`) |
 | `scripts/pentest.sh` | Policy tests: 12 cases that must be blocked/403 (`make pentest`) |
 | `docs/` | Architecture notes, evidence, screenshots |
@@ -60,3 +60,4 @@ CNI, kind nodes-as-containers, control-plane vs workers, node network (172.18.0.
 - **2026-12-20 — Week 3 step 1.** `make up` applies policies; `make verify` now gates on the attacker being dropped. `make verify` PASS per user.
 - **2026-12-20 — Week 3 step 2.** `pentest` egress limited to DNS; `make pentest` adds an outsider-pod ingress test (11/11 PASS); `make verify` PASS per user.
 - **2026-12-20 — Week 3 step 3.** Gateway API (CRDs v1.6.3) on `localhost:8080`; before policy 503, after 200; `make verify` + `make pentest` (12) PASS per user. Evidence `docs/week3-gateway-*.png`. Next: cert-manager TLS, then pod hardening, WireGuard.
+- **2026-12-20 — Week 3 step 4.** cert-manager v1.22.0 (`make certs`), lab CA, HTTPS on `localhost:8443` (TLS 1.3); `make verify` PASS per user. Evidence `docs/week3-tls.png`. Next: pod hardening, WireGuard.

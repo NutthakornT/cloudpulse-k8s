@@ -1,0 +1,42 @@
+# A private certificate authority (CA) for the lab, built in three steps:
+#   selfsigned issuer -> CA certificate -> issuer that signs with that CA
+# Private keys are generated inside the cluster and never enter git.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cloudpulse-ca
+  namespace: cert-manager
+spec:
+  isCA: true
+  commonName: cloudpulse-lab-ca
+  secretName: cloudpulse-ca
+  privateKey: { algorithm: ECDSA, size: 256 }
+  issuerRef: { name: selfsigned, kind: ClusterIssuer }
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: cloudpulse-ca
+spec:
+  ca:
+    secretName: cloudpulse-ca
+---
+# The server certificate the Gateway presents. Renewed automatically.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cloudpulse-tls
+  namespace: cloudpulse
+spec:
+  secretName: cloudpulse-tls
+  dnsNames: [localhost]
+  ipAddresses: [127.0.0.1]
+  privateKey: { algorithm: ECDSA, size: 256 }
+  issuerRef: { name: cloudpulse-ca, kind: ClusterIssuer }
