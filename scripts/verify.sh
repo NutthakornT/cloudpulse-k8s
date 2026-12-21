@@ -10,10 +10,28 @@ check() {  # check "<description>" <command...>
   if "$@" >/dev/null 2>&1; then echo "  PASS  $desc"; else echo "  FAIL  $desc"; fail=1; fi
 }
 
-# Fetch a URL from *inside* a pod using Python (the app images have no curl).
+# Fetch a URL from *inside* EVERY frontend pod using Python (the app images have
+# no curl). All pods, not one: a node cut off from the others hides behind a
+# healthy pod on another node.
 http_from_frontend() {
-  kubectl -n "$NS" exec deploy/frontend -- python -c \
-    "import urllib.request,sys; urllib.request.urlopen(sys.argv[1], timeout=5)" "$1"
+  local pods pod
+  pods=$(kubectl -n "$NS" get pods -l app=frontend --field-selector=status.phase=Running -o name)
+  [ -n "$pods" ] || return 1
+  for pod in $pods; do
+    kubectl -n "$NS" exec "$pod" -- python -c \
+      "import urllib.request,sys; urllib.request.urlopen(sys.argv[1], timeout=5)" "$1" || return 1
+  done
+}
+
+# Every app pod, on every node, must resolve service names (DNS runs on the control-plane).
+dns_from_every_pod() {
+  local pods pod
+  pods=$(kubectl -n "$NS" get pods --field-selector=status.phase=Running -o name)
+  [ -n "$pods" ] || return 1
+  for pod in $pods; do
+    kubectl -n "$NS" exec "$pod" -- python -c \
+      "import socket; socket.gethostbyname('auth-api')" || return 1
+  done
 }
 
 echo "== Cluster & CNI =="
@@ -34,11 +52,25 @@ wireguard_on_all_nodes() {
 }
 check "WireGuard encryption on all nodes"  wireguard_on_all_nodes
 
+# "cilium status" can say OK while two nodes cannot reach each other (seen after a
+# Docker restart). Each agent probes all nodes: "3/3 reachable" means N/N.
+cluster_health_full() {
+  local pod pods
+  pods=$(kubectl -n kube-system get pods -l k8s-app=cilium -o name)
+  [ -n "$pods" ] || return 1
+  for pod in $pods; do
+    kubectl -n kube-system exec "$pod" -c cilium-agent -- cilium-dbg status |
+      grep -Eq 'Cluster health: +([0-9]+)/\1 reachable' || return 1
+  done
+}
+check "every node reaches every other node (Cilium health)" cluster_health_full
+
 echo "== Workloads =="
 check "cloudpulse deployments Available"   kubectl -n "$NS" wait --for=condition=Available deploy --all --timeout=90s
 check "attacker pod Available"             kubectl -n pentest wait --for=condition=Available deploy/attacker --timeout=90s
 
 echo "== Service-to-service traffic =="
+check "DNS works from every app pod (all nodes)" dns_from_every_pod
 check "frontend -> auth-api   (/api/login)"    http_from_frontend http://localhost:8080/api/login?user=alice
 check "frontend -> billing-api (/api/invoices)" http_from_frontend http://localhost:8080/api/invoices
 
