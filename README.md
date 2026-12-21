@@ -126,6 +126,8 @@ Under default-deny the gateway is blocked too, until a policy allows it:
 | `k8s/pentest/` | `pentest` namespace: attacker pod |
 | `k8s/policies/` | CiliumNetworkPolicies |
 | `k8s/gateway/` | Gateway API entry point (`http://localhost:8080`, `https://localhost:8443` with a lab CA) |
+| `monitoring/` | Prometheus + Grafana Helm values (kube-prometheus-stack) |
+| `k8s/monitoring/` | PodMonitors: what Prometheus scrapes (Cilium, Hubble) |
 | `scripts/` | `verify.sh` (allowed paths work), `pentest.sh` (blocked paths stay blocked) |
 | `docs/` | Evidence: Hubble screenshots and test output |
 
@@ -135,10 +137,11 @@ Requires Docker, kind, kubectl, helm, the `cilium` and `hubble` CLIs, and free p
 and 8443.
 
 ```bash
-make up         # cluster -> Cilium -> cert-manager -> images -> deploy -> policies -> verify
+make up         # cluster -> Cilium -> cert-manager -> images -> deploy -> policies -> monitoring -> verify
 make verify     # allowed traffic works
 make pentest    # blocked traffic is blocked
 make hubble-ui  # service map at http://localhost:12000
+make prometheus # Prometheus at http://localhost:9090
 make down       # delete the cluster
 ```
 
@@ -154,4 +157,10 @@ hubble observe -n cloudpulse --verdict DROPPED
 - [x] Week 1: cluster, Cilium/Hubble, microservices, baseline (open network) evidence
 - [x] Week 2: default-deny + allow-list policies, L7 rules, automated tests, evidence
 - [x] Week 3: Gateway API, TLS from a lab CA, pod hardening, WireGuard between nodes
-- [ ] Week 4: Prometheus/Grafana, failure drills, troubleshooting runbook, CI
+- [ ] Week 4: observability, failure drills, runbook, CI (in progress)
+  - [x] Tests run from every pod on every node, plus cross-node health and DNS gates ([restart incident write-up](docs/incident-2026-12-21-worker2-dns.md))
+  - [x] Prometheus + Grafana, scraping Cilium and Hubble
+  - [ ] App metrics + a policy that lets only Prometheus read `GET /metrics`
+  - [ ] Grafana dashboard (dropped flows)
+  - [ ] Failure drills, troubleshooting runbook
+  - [ ] GitHub Actions CI + badge
