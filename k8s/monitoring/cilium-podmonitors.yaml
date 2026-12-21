@@ -1,0 +1,39 @@
+# Tell Prometheus where Cilium and Hubble publish metrics.
+# The Cilium chart names the agent's metrics ports ("prometheus" = 9962,
+# "hubble-metrics" = 9965); we select by those names. Cilium is installed BEFORE
+# Prometheus (it is the CNI), so these live here instead of in the Cilium Helm values.
+---
+# Cilium agent: datapath health, endpoints, policy, drops (port 9962).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cilium-agent
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [kube-system]
+  selector:
+    matchLabels:
+      k8s-app: cilium
+  podMetricsEndpoints:
+    - port: prometheus        # container port 9962
+      path: /metrics
+      interval: 15s
+---
+# Hubble: flow, drop, DNS and HTTP metrics, served by the same agent (port 9965).
+# `hubble_drop_total` is the series behind the "dropped traffic" dashboard.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: hubble
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [kube-system]
+  selector:
+    matchLabels:
+      k8s-app: cilium
+  podMetricsEndpoints:
+    - port: hubble-metrics    # container port 9965
+      path: /metrics
+      interval: 15s

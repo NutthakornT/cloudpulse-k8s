@@ -4,16 +4,17 @@ CILIUM_VER ?= 1.20.3
 VERSION    ?= 0.1.0
 CERTMGR_VER ?= v1.22.0
 GWAPI_VER  ?= v1.6.3
+KPS_VER    ?= 96.9.1
 GWAPI_URL  := https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/$(GWAPI_VER)/config/crd/standard
 GWAPI_CRDS := gatewayclasses gateways httproutes referencegrants grpcroutes backendtlspolicies tlsroutes
 SERVICES   := frontend auth-api billing-api
 
-.PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf policies pentest down certs
+.PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf policies pentest down certs monitoring prometheus
 
 help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
 
-up: cluster cilium certs build load deploy policies verify ## Full rebuild from zero
+up: cluster cilium certs build load deploy policies monitoring verify ## Full rebuild from zero
 
 cluster: ## Create the kind cluster (nodes stay NotReady until Cilium)
 	kind create cluster --config cluster/kind-config.yaml
@@ -48,6 +49,15 @@ deploy: ## Apply manifests and wait until available
 	kubectl apply -k k8s/gateway
 	kubectl -n cloudpulse wait --for=condition=Available deploy --all --timeout=180s
 	kubectl -n pentest wait --for=condition=Available deploy --all --timeout=300s
+
+monitoring: ## Install Prometheus + Grafana and the Cilium/Hubble scrape targets
+	helm upgrade --install monitoring kube-prometheus-stack \
+	  --repo https://prometheus-community.github.io/helm-charts --version $(KPS_VER) \
+	  --namespace monitoring --create-namespace -f monitoring/values.yaml --wait --timeout 8m
+	kubectl apply -k k8s/monitoring
+
+prometheus: ## Open Prometheus (http://localhost:9090), Ctrl+C to stop
+	kubectl -n monitoring port-forward svc/kps-prometheus 9090:9090
 
 verify: ## Run the verification gates
 	./scripts/verify.sh

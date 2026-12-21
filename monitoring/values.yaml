@@ -1,0 +1,54 @@
+# kube-prometheus-stack Helm values for CloudPulse-K8s (chart version pinned in
+# Makefile: KPS_VER). Install:  make monitoring
+#
+# Prometheus = database that PULLS metrics from pods every few seconds ("scrape").
+# Grafana    = draws dashboards from Prometheus.
+# The operator turns PodMonitor objects (k8s/monitoring/) into scrape targets.
+
+# Fixed names so the Makefile can port-forward without guessing chart naming:
+# Prometheus Service "kps-prometheus", Grafana Service "grafana".
+fullnameOverride: kps
+
+# --- Switched off on purpose (a laptop lab, and kind is not a real control plane) ---
+alertmanager:
+  enabled: false           # no one to page; Hubble + dashboards are enough here
+nodeExporter:
+  enabled: false           # kind "nodes" are containers; it also needs hostPID/hostNetwork
+defaultRules:
+  create: false            # the stock alert rules assume a full cluster
+# kind runs these on 127.0.0.1 inside the node, and kube-proxy does not exist
+# (Cilium replaces it), so scraping them would only show permanent red targets.
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+prometheusOperator:
+  admissionWebhooks:
+    enabled: false         # one less moving part (cert-generating Jobs) for a lab
+  tls:
+    enabled: false         # the operator's TLS certificate came from those Jobs
+
+prometheus:
+  prometheusSpec:
+    # By default Prometheus only picks up monitors labelled with the Helm release.
+    # "false" = select ALL PodMonitors/ServiceMonitors in ALL namespaces, so ours
+    # (k8s/monitoring/) are found without extra labels.
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    retention: 24h         # drills and screenshots only need today's data
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+      limits: { memory: 1Gi }
+
+grafana:
+  fullnameOverride: grafana
+  # No adminPassword here (never commit secrets): the chart generates one and keeps
+  # it in the Secret "grafana". Task 3 adds `make grafana`, which prints it.
+  defaultDashboardsEnabled: false   # our own dashboard comes in Task 3
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { memory: 384Mi }
