@@ -1,0 +1,30 @@
+# Lets Prometheus scrape /metrics on every CloudPulse pod, and nothing else.
+#   - endpointSelector {} = all pods in the cloudpulse namespace (frontend, auth-api, billing-api)
+#   - source is pinned to the Prometheus server pod (two labels) in the monitoring
+#     namespace, NOT the whole namespace: Grafana, the operator and kube-state-metrics
+#     stay blocked.
+#   - port 8080 only, and L7: GET /metrics. Prometheus cannot POST /login or
+#     DELETE /invoices/1, even though it is allowed to reach the port.
+# Policies are additive (allow-lists), so this sits next to 30/40/60 without changing them.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prometheus-scrape
+  namespace: cloudpulse
+spec:
+  description: "monitoring/Prometheus -> all cloudpulse pods: GET /metrics only"
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+            app.kubernetes.io/instance: kps-prometheus
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: "/metrics"

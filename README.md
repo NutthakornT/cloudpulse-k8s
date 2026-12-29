@@ -46,6 +46,7 @@ flowchart LR
 | `40-billing-api-ingress` | billing-api accepts only the frontend, and only `GET /invoices` (L7) |
 | `50-pentest-egress` | pods in `pentest` may only query DNS |
 | `60-gateway-to-frontend` | the Gateway (Cilium `ingress` identity) may reach frontend:8080 |
+| `70-prometheus-scrape` | only the Prometheus pod may reach the app pods, and only `GET /metrics` on :8080 (L7) |
 
 Policies match pod **labels** (identity), not IP addresses, so they keep working when
 pods restart and get new IPs. No rule names the attacker: it is blocked simply because it
@@ -72,15 +73,16 @@ on an otherwise allowed connection:
 
 *`frontend -> auth-api`: only `POST /login` is allowed; `GET /login` is dropped.*
 
-**3. Automated tests.** `make pentest` runs 19 negative cases and must report all PASS
-(output: [`docs/week3-pentest.txt`](docs/week3-pentest.txt)):
+**3. Automated tests.** `make pentest` runs 30 negative cases and must report all PASS
+(output: [`docs/week4-pentest.txt`](docs/week4-pentest.txt)):
 
 - attacker -> billing-api, auth-api, frontend: dropped
 - billing-api -> auth-api and auth-api -> billing-api (lateral movement inside the namespace): dropped
 - frontend -> Kubernetes API: dropped
-- frontend `GET /login` and `DELETE /invoices/1`: HTTP 403 from the L7 proxy
+- frontend `GET /login`, `DELETE /invoices/1` and `GET /metrics` on billing-api: HTTP 403 from the L7 proxy
 - attacker -> Kubernetes API: dropped on the way out
-- a temporary outsider pod with free egress -> billing-api, auth-api: dropped on the way in
+- a temporary outsider pod with free egress -> billing-api, auth-api, billing-api `/metrics`: dropped on the way in
+- a non-Prometheus pod in the `monitoring` namespace -> `/metrics` of all 3 services: dropped (the rule is pinned to the Prometheus pod, not the namespace)
 - `/metrics` through the gateway: HTTP 404 (not published)
 - all 6 app pods: non-root, read-only filesystem, no token, no capabilities
 - an unhardened pod in `cloudpulse`: rejected by Pod Security
@@ -127,7 +129,7 @@ Under default-deny the gateway is blocked too, until a policy allows it:
 | `k8s/policies/` | CiliumNetworkPolicies |
 | `k8s/gateway/` | Gateway API entry point (`http://localhost:8080`, `https://localhost:8443` with a lab CA) |
 | `monitoring/` | Prometheus + Grafana Helm values (kube-prometheus-stack) |
-| `k8s/monitoring/` | PodMonitors: what Prometheus scrapes (Cilium, Hubble) |
+| `k8s/monitoring/` | PodMonitors: what Prometheus scrapes (Cilium, Hubble, the 3 app services) |
 | `scripts/` | `verify.sh` (allowed paths work), `pentest.sh` (blocked paths stay blocked) |
 | `docs/` | Evidence: Hubble screenshots and test output |
 
@@ -160,7 +162,7 @@ hubble observe -n cloudpulse --verdict DROPPED
 - [ ] Week 4: observability, failure drills, runbook, CI (in progress)
   - [x] Tests run from every pod on every node, plus cross-node health and DNS gates ([restart incident write-up](docs/incident-2026-12-21-worker2-dns.md))
   - [x] Prometheus + Grafana, scraping Cilium and Hubble
-  - [ ] App metrics + a policy that lets only Prometheus read `GET /metrics`
+  - [x] App metrics + a policy that lets only Prometheus read `GET /metrics` (targets DOWN before: [`docs/week4-scrape-before.txt`](docs/week4-scrape-before.txt), UP after: [`docs/week4-scrape-after.txt`](docs/week4-scrape-after.txt))
   - [ ] Grafana dashboard (dropped flows)
   - [ ] Failure drills, troubleshooting runbook
   - [ ] GitHub Actions CI + badge

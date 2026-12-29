@@ -1,0 +1,15 @@
+# up{namespace="cloudpulse"}  (expect 6 series, value 1 = UP)
+frontend-dd78d9fb5-fl4sn 1
+frontend-dd78d9fb5-gsbwn 1
+auth-api-744fffc8fd-ps8xl 1
+auth-api-744fffc8fd-x2fml 1
+billing-api-785c5fdb97-s7zth 1
+billing-api-785c5fdb97-tbjf9 1
+
+# targets API: health + lastError for the app pods
+frontend-dd78d9fb5-gsbwn up ''
+auth-api-744fffc8fd-ps8xl up ''
+auth-api-744fffc8fd-x2fml up ''
+billing-api-785c5fdb97-s7zth up ''
+billing-api-785c5fdb97-tbjf9 up ''
+frontend-dd78d9fb5-fl4sn up ''

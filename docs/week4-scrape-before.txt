@@ -1,0 +1,15 @@
+# up{namespace="cloudpulse"}  (expect 6 series, value 0 = DOWN)
+frontend-dd78d9fb5-fl4sn 0
+frontend-dd78d9fb5-gsbwn 0
+auth-api-744fffc8fd-ps8xl 0
+auth-api-744fffc8fd-x2fml 0
+billing-api-785c5fdb97-s7zth 0
+billing-api-785c5fdb97-tbjf9 0
+
+# targets API: health + lastError for the app pods
+billing-api-785c5fdb97-tbjf9 down Get "http://10.244.1.195:8080/metrics": context deadline exceeded
+frontend-dd78d9fb5-fl4sn down Get "http://10.244.2.213:8080/metrics": context deadline exceeded
+frontend-dd78d9fb5-gsbwn down Get "http://10.244.1.154:8080/metrics": context deadline exceeded
+auth-api-744fffc8fd-ps8xl down Get "http://10.244.2.7:8080/metrics": context deadline exceeded
+auth-api-744fffc8fd-x2fml down Get "http://10.244.1.55:8080/metrics": context deadline exceeded
+billing-api-785c5fdb97-s7zth down Get "http://10.244.2.48:8080/metrics": context deadline exceeded

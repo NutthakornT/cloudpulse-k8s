@@ -1,0 +1,23 @@
+# Scrape /metrics on every CloudPulse app pod (frontend, auth-api, billing-api).
+# All three share the label app.kubernetes.io/part-of=cloudpulse and name their
+# container port "http" (8080).
+#
+# NOTE: with only default-deny in place, Prometheus cannot reach these pods, so
+# the targets show DOWN until k8s/policies/70-prometheus-scrape.yaml is applied.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cloudpulse-apps
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [cloudpulse]
+  selector:
+    matchLabels:
+      app.kubernetes.io/part-of: cloudpulse
+  # Copy the pod's "app" label onto every metric, so dashboards can split by service.
+  podTargetLabels: [app]
+  podMetricsEndpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

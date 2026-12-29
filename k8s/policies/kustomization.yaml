@@ -10,3 +10,4 @@ resources:
   - 40-billing-api-ingress.yaml
   - 50-pentest-egress.yaml
   - 60-gateway-to-frontend.yaml
+  - 70-prometheus-scrape.yaml
