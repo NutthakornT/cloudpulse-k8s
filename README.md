@@ -179,5 +179,5 @@ hubble observe -n cloudpulse --verdict DROPPED
   - [x] Prometheus + Grafana, scraping Cilium and Hubble
   - [x] App metrics + a policy that lets only Prometheus read `GET /metrics` (targets DOWN before: [`docs/week4-scrape-before.txt`](docs/week4-scrape-before.txt), UP after: [`docs/week4-scrape-after.txt`](docs/week4-scrape-after.txt))
   - [x] Grafana dashboard: dropped flows by source/destination, request rate, latency, app calls
-  - [ ] Failure drills, troubleshooting runbook
+  - [ ] Failure drills (A, pod kill: done, [write-up](docs/drill-a-pod-kill.md); B, C to do), troubleshooting runbook
   - [ ] GitHub Actions CI + badge

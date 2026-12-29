@@ -85,8 +85,8 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Policy drops (last 1h)",
-      "description": "Packets dropped because no policy allows them (hubble_drop_total, reason POLICY_DENIED).",
+      "title": "Policy drops (since Hubble start)",
+      "description": "Packets dropped because no policy allows them (hubble_drop_total, reason POLICY_DENIED). A running total: it resets when the Cilium agents restart. Not increase(): that ignores the first value of a brand-new series and hid real errors.",
       "datasource": {
         "type": "prometheus",
         "uid": "${ds}"
@@ -103,7 +103,7 @@
             "type": "prometheus",
             "uid": "${ds}"
           },
-          "expr": "sum(increase(hubble_drop_total{reason=\"POLICY_DENIED\"}[1h])) or vector(0)",
+          "expr": "sum(hubble_drop_total{reason=\"POLICY_DENIED\"}) or vector(0)",
           "legendFormat": "",
           "refId": "A"
         }
@@ -137,7 +137,7 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "L7 denies, HTTP 403 (last 1h)",
+      "title": "L7 denies, HTTP 403 (since Hubble start)",
       "description": "Right pod, wrong method/path: denied by the L7 proxy (e.g. frontend GET /login, DELETE /invoices/1).",
       "datasource": {
         "type": "prometheus",
@@ -155,7 +155,7 @@
             "type": "prometheus",
             "uid": "${ds}"
           },
-          "expr": "sum(increase(hubble_http_requests_total{destination_namespace=\"cloudpulse\",reporter=\"server\",status=\"403\"}[1h])) or vector(0)",
+          "expr": "sum(hubble_http_requests_total{destination_namespace=\"cloudpulse\",reporter=\"server\",status=\"403\"}) or vector(0)",
           "legendFormat": "",
           "refId": "A"
         }
@@ -189,8 +189,8 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "HTTP 5xx (last 1h)",
-      "description": "Server errors seen by Hubble on requests into cloudpulse. Should stay 0.",
+      "title": "HTTP 5xx (since Hubble start)",
+      "description": "Server errors seen by Hubble on requests into cloudpulse. Should stay 0 (drill A: one 503 when a pod was killed). Running total, resets when the Cilium agents restart.",
       "datasource": {
         "type": "prometheus",
         "uid": "${ds}"
@@ -207,7 +207,7 @@
             "type": "prometheus",
             "uid": "${ds}"
           },
-          "expr": "sum(increase(hubble_http_requests_total{destination_namespace=\"cloudpulse\",reporter=\"server\",status=~\"5..\"}[1h])) or vector(0)",
+          "expr": "sum(hubble_http_requests_total{destination_namespace=\"cloudpulse\",reporter=\"server\",status=~\"5..\"}) or vector(0)",
           "legendFormat": "",
           "refId": "A"
         }
