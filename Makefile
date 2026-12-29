@@ -9,7 +9,7 @@ GWAPI_URL  := https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/$(GW
 GWAPI_CRDS := gatewayclasses gateways httproutes referencegrants grpcroutes backendtlspolicies tlsroutes
 SERVICES   := frontend auth-api billing-api
 
-.PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf policies pentest down certs monitoring prometheus
+.PHONY: help up cluster cilium build load deploy verify hubble-ui hubble-pf policies pentest down certs monitoring prometheus grafana
 
 help: ## Show targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-11s %s\n", $$1, $$2}'
@@ -58,6 +58,10 @@ monitoring: ## Install Prometheus + Grafana and the Cilium/Hubble scrape targets
 
 prometheus: ## Open Prometheus (http://localhost:9090), Ctrl+C to stop
 	kubectl -n monitoring port-forward svc/kps-prometheus 9090:9090
+
+grafana: ## Open Grafana (http://localhost:3000, user admin), prints the password, Ctrl+C to stop
+	@echo "user: admin   password: $$(kubectl -n monitoring get secret grafana -o jsonpath='{.data.admin-password}' | base64 -d)"
+	kubectl -n monitoring port-forward svc/grafana 3000:80
 
 verify: ## Run the verification gates
 	./scripts/verify.sh

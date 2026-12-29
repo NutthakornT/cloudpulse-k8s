@@ -38,7 +38,10 @@ hubble:
     enableOpenMetrics: true
     enabled:
       - dns
-      - drop           # dropped packets + drop reason (policy denied, etc.)
+      # Dropped packets + reason (policy denied, etc.). The labels say WHO was dropped
+      # (e.g. pentest/attacker -> cloudpulse/billing-api), so a dashboard can show it.
+      # No IP labels on purpose: every pod IP would be a new series.
+      - "drop:labelsContext=source_namespace,source_workload,destination_namespace,destination_workload,traffic_direction"
       - tcp
       - flow
       - port-distribution

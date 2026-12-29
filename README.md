@@ -112,6 +112,20 @@ Under default-deny the gateway is blocked too, until a policy allows it:
 
 ![WireGuard on, all verification gates passing](docs/week3-wireguard.png)
 
+## Observability
+
+Prometheus scrapes Cilium, Hubble and the three app services (the app scrape is allowed
+only by [`70-prometheus-scrape`](k8s/policies/70-prometheus-scrape.yaml): `GET /metrics`,
+Prometheus pod only). Grafana shows one dashboard, loaded from the repo
+([`k8s/monitoring/dashboards/cloudpulse.json`](k8s/monitoring/dashboards/cloudpulse.json)):
+who was blocked and why, request rate and p95 latency per service (from Hubble L7 metrics),
+and the app's own upstream-call counters.
+
+![Grafana: policy drops, L7 denies, request rate, latency](docs/week4-grafana.png)
+
+The "who was blocked" panel needs Hubble's `drop` metric labelled with source and
+destination workload (`cilium/values.yaml`); by default it only carries the drop reason.
+
 ## Architecture
 
 - **Cluster:** kind, 1 control-plane + 2 workers, default CNI and kube-proxy disabled
@@ -129,7 +143,7 @@ Under default-deny the gateway is blocked too, until a policy allows it:
 | `k8s/policies/` | CiliumNetworkPolicies |
 | `k8s/gateway/` | Gateway API entry point (`http://localhost:8080`, `https://localhost:8443` with a lab CA) |
 | `monitoring/` | Prometheus + Grafana Helm values (kube-prometheus-stack) |
-| `k8s/monitoring/` | PodMonitors: what Prometheus scrapes (Cilium, Hubble, the 3 app services) |
+| `k8s/monitoring/` | PodMonitors: what Prometheus scrapes (Cilium, Hubble, the 3 app services) + the Grafana dashboard |
 | `scripts/` | `verify.sh` (allowed paths work), `pentest.sh` (blocked paths stay blocked) |
 | `docs/` | Evidence: Hubble screenshots and test output |
 
@@ -144,6 +158,7 @@ make verify     # allowed traffic works
 make pentest    # blocked traffic is blocked
 make hubble-ui  # service map at http://localhost:12000
 make prometheus # Prometheus at http://localhost:9090
+make grafana    # Grafana at http://localhost:3000 (prints the admin password)
 make down       # delete the cluster
 ```
 
@@ -163,6 +178,6 @@ hubble observe -n cloudpulse --verdict DROPPED
   - [x] Tests run from every pod on every node, plus cross-node health and DNS gates ([restart incident write-up](docs/incident-2026-12-21-worker2-dns.md))
   - [x] Prometheus + Grafana, scraping Cilium and Hubble
   - [x] App metrics + a policy that lets only Prometheus read `GET /metrics` (targets DOWN before: [`docs/week4-scrape-before.txt`](docs/week4-scrape-before.txt), UP after: [`docs/week4-scrape-after.txt`](docs/week4-scrape-after.txt))
-  - [ ] Grafana dashboard (dropped flows)
+  - [x] Grafana dashboard: dropped flows by source/destination, request rate, latency, app calls
   - [ ] Failure drills, troubleshooting runbook
   - [ ] GitHub Actions CI + badge

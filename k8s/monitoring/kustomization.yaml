@@ -4,3 +4,14 @@ kind: Kustomization
 resources:
   - cilium-podmonitors.yaml
   - app-podmonitor.yaml
+# Dashboard: Grafana's sidecar watches ConfigMaps labelled grafana_dashboard=1 in this
+# namespace and loads them. No name hash, so a re-apply replaces the same ConfigMap.
+configMapGenerator:
+  - name: cloudpulse-dashboard
+    namespace: monitoring
+    files:
+      - dashboards/cloudpulse.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"
