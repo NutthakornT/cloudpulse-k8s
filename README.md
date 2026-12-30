@@ -176,11 +176,11 @@ hubble observe -n cloudpulse --verdict DROPPED
 - [x] Week 1: cluster, Cilium/Hubble, microservices, baseline (open network) evidence
 - [x] Week 2: default-deny + allow-list policies, L7 rules, automated tests, evidence
 - [x] Week 3: Gateway API, TLS from a lab CA, pod hardening, WireGuard between nodes
-- [ ] Week 4: observability, failure drills, runbook, CI (in progress)
+- [x] Week 4: observability, failure drills, runbook, CI
   - [x] Tests run from every pod on every node, plus cross-node health and DNS gates ([restart incident write-up](docs/incident-2026-12-21-worker2-dns.md))
   - [x] Prometheus + Grafana, scraping Cilium and Hubble
   - [x] App metrics + a policy that lets only Prometheus read `GET /metrics` (targets DOWN before: [`docs/week4-scrape-before.txt`](docs/week4-scrape-before.txt), UP after: [`docs/week4-scrape-after.txt`](docs/week4-scrape-after.txt))
   - [x] Grafana dashboard: dropped flows by source/destination, request rate, latency, app calls
   - [x] Failure drills (A, pod kill: [write-up](docs/drill-a-pod-kill.md); C, bad policy: [write-up](docs/drill-c-bad-policy.md); B, node drain: [write-up](docs/drill-b-node-drain.md), then fixed with spread constraints + PodDisruptionBudgets)
   - [x] Troubleshooting runbook: [dropped traffic](docs/runbook-dropped-traffic.md)
-  - [ ] GitHub Actions CI ([workflow](.github/workflows/ci.yaml), written, first run pending)
+  - [x] GitHub Actions CI ([workflow](.github/workflows/ci.yaml)): builds the lab from zero on a clean runner, then `make verify` (14 gates) and `make pentest` (30 cases) must pass
