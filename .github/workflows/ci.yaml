@@ -1,0 +1,63 @@
+# CI: build the whole lab from zero on a GitHub runner, then prove it.
+#   make up      -> kind cluster, Cilium, cert-manager, images, apps, policies, monitoring,
+#                   and `make verify` (every allowed path works, the attacker is dropped)
+#   make pentest -> every flow that must be blocked IS blocked (30 cases)
+# A red cross means the lab no longer builds, or a policy lets something through.
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]   # text-only changes do not need a 15-minute cluster
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read          # the workflow only reads the repo
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CILIUM_CLI_VERSION: v0.20.3   # the version the lab was built with locally
+    steps:
+      - uses: actions/checkout@v4
+
+      # docker, kubectl, helm and kind come with the runner image; the Cilium CLI does not
+      # (`make cilium` runs `cilium status --wait`).
+      - name: Install the Cilium CLI
+        run: |
+          curl -sSfL "https://github.com/cilium/cilium-cli/releases/download/${CILIUM_CLI_VERSION}/cilium-linux-amd64.tar.gz" \
+            | sudo tar xz -C /usr/local/bin cilium
+
+      # Written to the log so a version mismatch with the lab (kind, kubectl, helm) is visible.
+      - name: Tool versions
+        run: |
+          docker --version
+          kind version
+          kubectl version --client
+          helm version --short
+          cilium version --client
+          uname -r
+
+      - name: make up (cluster, Cilium, apps, policies, monitoring, verify)
+        run: make up
+
+      - name: make pentest
+        run: make pentest
+
+      # Only when something failed: dump enough state to diagnose it without a rerun.
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get nodes -o wide || true
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -60 || true
+          cilium status || true
+          kubectl -n kube-system logs ds/cilium --tail=80 || true

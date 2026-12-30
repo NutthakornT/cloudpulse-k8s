@@ -1,5 +1,7 @@
 # CloudPulse-K8s
 
+[![ci](https://github.com/NutthakornT/cloudpulse-k8s/actions/workflows/ci.yaml/badge.svg)](https://github.com/NutthakornT/cloudpulse-k8s/actions/workflows/ci.yaml)
+
 Zero-Trust microservices lab on Kubernetes: **kind** + **Cilium (eBPF)** + **Hubble**.
 
 A three-service app runs on a flat Kubernetes network where any pod can reach any other.
@@ -179,5 +181,6 @@ hubble observe -n cloudpulse --verdict DROPPED
   - [x] Prometheus + Grafana, scraping Cilium and Hubble
   - [x] App metrics + a policy that lets only Prometheus read `GET /metrics` (targets DOWN before: [`docs/week4-scrape-before.txt`](docs/week4-scrape-before.txt), UP after: [`docs/week4-scrape-after.txt`](docs/week4-scrape-after.txt))
   - [x] Grafana dashboard: dropped flows by source/destination, request rate, latency, app calls
-  - [ ] Failure drills (A, pod kill: [write-up](docs/drill-a-pod-kill.md); C, bad policy: [write-up](docs/drill-c-bad-policy.md); B, node drain: [write-up](docs/drill-b-node-drain.md), then fixed with spread constraints + PodDisruptionBudgets), troubleshooting runbook
-  - [ ] GitHub Actions CI + badge
+  - [x] Failure drills (A, pod kill: [write-up](docs/drill-a-pod-kill.md); C, bad policy: [write-up](docs/drill-c-bad-policy.md); B, node drain: [write-up](docs/drill-b-node-drain.md), then fixed with spread constraints + PodDisruptionBudgets)
+  - [x] Troubleshooting runbook: [dropped traffic](docs/runbook-dropped-traffic.md)
+  - [ ] GitHub Actions CI ([workflow](.github/workflows/ci.yaml), written, first run pending)
