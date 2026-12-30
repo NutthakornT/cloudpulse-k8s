@@ -15,7 +15,7 @@ metadata:
     app: billing-api
     tier: backend
 spec:
-  replicas: 2                     # 2 replicas -> pods spread over both workers (cross-node flows)
+  replicas: 2                     # 2 replicas, kept on different workers by the spread rule below
   selector:
     matchLabels:
       app: billing-api
@@ -27,6 +27,24 @@ spec:
         app.kubernetes.io/part-of: cloudpulse
     spec:
       serviceAccountName: billing-api
+      # Replicas must sit on different nodes (before this, spreading was scheduler luck:
+      # docs/drill-b-node-drain.md). Workers only: if the control-plane counted as an empty
+      # node, a rolling update (3 pods at once) could never be placed.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - { key: node-role.kubernetes.io/control-plane, operator: DoesNotExist }
+      topologySpreadConstraints:
+        - maxSkew: 1                              # nodes may differ by at most 1 replica
+          topologyKey: kubernetes.io/hostname     # one "domain" per node
+          whenUnsatisfiable: DoNotSchedule        # otherwise wait as Pending, never co-locate
+          labelSelector:
+            matchLabels: { app: billing-api }
+          # count only pods of THIS revision, else old pods still running during a rolling
+          # update hide the imbalance (drill B2: all replicas ended up on one node)
+          matchLabelKeys: [pod-template-hash]
       automountServiceAccountToken: false   # the app never calls the Kubernetes API
       securityContext:
         seccompProfile: { type: RuntimeDefault }   # block unusual system calls

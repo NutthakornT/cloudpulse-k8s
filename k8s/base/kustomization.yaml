@@ -6,3 +6,4 @@ resources:
   - frontend.yaml
   - auth-api.yaml
   - billing-api.yaml
+  - pdbs.yaml

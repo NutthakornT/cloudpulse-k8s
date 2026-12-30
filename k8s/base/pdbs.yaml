@@ -1,0 +1,32 @@
+# PodDisruptionBudgets: a drain (or any "voluntary" eviction) may never take the last
+# ready replica of a service. kubectl drain waits until the budget allows the next eviction.
+# Does not protect against a node crashing, only against planned maintenance.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend
+  namespace: cloudpulse
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: frontend }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: auth-api
+  namespace: cloudpulse
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: auth-api }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: billing-api
+  namespace: cloudpulse
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: billing-api }

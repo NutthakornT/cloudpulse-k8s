@@ -83,10 +83,65 @@ not guarantee it. It happened to work at first deploy.
 `cloudpulse-worker`, because only one node had pods. That proves the policies hold on
 the replacement pods. It says nothing about cross-node behaviour during the drain.
 
-## What would fix it (not applied yet)
+## Drill B2: the fix, and what it took (2026-12-30)
 
-- `topologySpreadConstraints` on each Deployment (spread by `kubernetes.io/hostname`),
-  so replicas are placed on different nodes by rule, not by luck.
-- A PodDisruptionBudget (`minAvailable: 1`) per service, so a drain never evicts the
-  last ready replica.
-- cert-manager runs one replica per component, so it has the same exposure.
+Changes in `k8s/base/`: `topologySpreadConstraints` (one replica per node, `maxSkew: 1`,
+`DoNotSchedule`) and a `PodDisruptionBudget` with `minAvailable: 1` for `frontend`,
+`auth-api` and `billing-api`, plus node affinity that keeps them off the control-plane.
+Then the same drain was repeated.
+
+### First attempt: green gates, wrong placement
+
+My prediction was that the rolling update would leave one replica per worker. It did
+not: all 6 pods ended up on `cloudpulse-worker2` and `cloudpulse-worker` was empty,
+the baseline problem mirrored. `make verify` still passed.
+
+Cause (reasoned from the pod ages and the scheduler's rules): a spread rule is only
+checked when a pod is scheduled, never afterwards. During the rolling update the rule
+also counted the old pods, which share the `app` label. When the second new pod was
+placed, an old pod still stood on the other node, both nodes looked balanced, and the
+scheduler picked `worker2`. Then the last old pod terminated and left the skew behind.
+
+Fix: `matchLabelKeys: [pod-template-hash]`, so each rollout counts only pods of its own
+revision. After re-applying, each service had one pod on each worker.
+
+Another trap, found by reasoning before the first apply and not by a failure: the
+control-plane node counts as an empty domain unless it is excluded, and then a rolling
+update (3 pods at once) could never be placed. The node affinity rule removes it.
+
+### The repeat drain
+
+| | Baseline (B) | With spread + PDB (B2) |
+|---|---|---|
+| Drain duration | 3.7 s (7 pods: 3 app, Grafana, kube-state-metrics, 2 cert-manager) | 1.2 s (3 app pods; the others were already all on `worker`) |
+| Replacements | `Running` on `worker` within seconds | **`Pending`**, held back by the spread rule |
+| Replicas serving during the drain | 2 per service (both on `worker`) | **1 per service** |
+| `ALLOWED DISRUPTIONS` while drained | no PDB | **0** |
+| Requests | 700 of 701 OK | **1916 of 1917 OK**, [`drill-b2-watch.txt`](drill-b2-watch.txt) (the log also covers the whole Pending period and the reschedule after `uncordon`, with no other failure) |
+| The failed request | `502` at 13:31:43 | `503` at 14:02:47, about 1 s after `Killing` (about 14:02:46) |
+| After `uncordon` | worker2 empty, nothing moved | **Pending pods scheduled onto worker2 by themselves** |
+| Final placement | all on `worker` | one replica of each service on each worker |
+| `make verify` / `make pentest` | PASS / 30/30 | PASS / 30/30, [`drill-b2-pentest.txt`](drill-b2-pentest.txt) |
+
+`make pentest` while drained passed with 21 cases, not 30: the script builds its cases
+from the running pods, and there was one pod per service. Nothing failed.
+
+The scheduler said why the replacements waited: `1 node(s) didn't match pod topology
+spread constraints, 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable`.
+That is one node per reason: `worker` (would break the spread rule), the control-plane
+(taint), `worker2` (cordoned).
+
+### Trade-offs and what B2 does not fix
+
+- **The eviction blip is still there.** One request failed about a second after the
+  eviction, as in drills A and B. Spread and PDB fix placement, not that instant. The
+  baseline showed a 502 and this run a 503; I did not capture which component answered,
+  so I do not know why the status differs.
+- **During a drain each service runs at 1 replica**, for as long as the node is out
+  (about 6 minutes here). A budget of 1 stops planned maintenance from taking the last
+  replica. It does not protect against a crash in that window.
+- `DoNotSchedule` trades availability headroom for the guarantee. `ScheduleAnyway`
+  would restore capacity at once, but would also recreate the baseline's co-location.
+- Only the three app Deployments have these rules. cert-manager and the monitoring
+  stack are one replica per component and still all run on `cloudpulse-worker`.
+- A spread rule never moves running pods. It only decides where *new* ones go.
