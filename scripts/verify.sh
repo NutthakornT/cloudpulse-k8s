@@ -54,7 +54,7 @@ check "WireGuard encryption on all nodes"  wireguard_on_all_nodes
 
 # "cilium status" can say OK while two nodes cannot reach each other (seen after a
 # Docker restart). Each agent probes all nodes: "3/3 reachable" means N/N.
-cluster_health_full() {
+cluster_health_once() {
   local pod pods
   pods=$(kubectl -n kube-system get pods -l k8s-app=cilium -o name)
   [ -n "$pods" ] || return 1
@@ -62,6 +62,17 @@ cluster_health_full() {
     kubectl -n kube-system exec "$pod" -c cilium-agent -- cilium-dbg status |
       grep -Eq 'Cluster health: +([0-9]+)/\1 reachable' || return 1
   done
+}
+# Right after (re)starting the agents the probes need about a minute to converge (seen
+# locally after `make cilium`, and on the first CI run). Retry for up to 150 s; a node
+# that stays unreachable (the 2026-12-21 incident) still fails once the time is up.
+cluster_health_full() {
+  local i
+  for i in $(seq 1 30); do
+    cluster_health_once && return 0
+    sleep 5
+  done
+  return 1
 }
 check "every node reaches every other node (Cilium health)" cluster_health_full
 
